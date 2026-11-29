@@ -214,3 +214,4 @@ export type NewAlbum = typeof albums.$inferInsert;
 export type Tag = typeof tags.$inferSelect;
 export type NewTag = typeof tags.$inferInsert;
 export type SiteSettings = typeof siteSettings.$inferSelect;
+

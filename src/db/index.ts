@@ -16,3 +16,4 @@ export function getDb(): DbInstance {
   cachedDb = drizzle({ client: sql, schema });
   return cachedDb;
 }
+
