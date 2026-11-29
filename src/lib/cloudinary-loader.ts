@@ -8,4 +8,3 @@ export default function cloudinaryLoader({ src, width }: ImageLoaderProps): stri
   const snappedWidth = snapToCloudinaryWidth(width);
   return buildCloudinaryUrl(src, snappedWidth);
 }
-

@@ -43,4 +43,3 @@ export async function requireAdminPage(): Promise<Session> {
   }
   return session;
 }
-

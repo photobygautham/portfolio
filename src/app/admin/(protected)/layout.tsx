@@ -18,13 +18,37 @@ async function AdminShell({ children }: { children: React.ReactNode }) {
             </Link>
             <nav
               aria-label="Admin navigation"
-              className="flex items-center gap-4 text-sm"
+              className="flex flex-wrap items-center gap-4 text-sm"
             >
               <Link
                 href="/admin"
                 className="text-muted-foreground transition-colors hover:text-foreground"
               >
                 Dashboard
+              </Link>
+              <Link
+                href="/admin/upload"
+                className="text-muted-foreground transition-colors hover:text-foreground"
+              >
+                Upload
+              </Link>
+              <Link
+                href="/admin/photos"
+                className="text-muted-foreground transition-colors hover:text-foreground"
+              >
+                Photos
+              </Link>
+              <Link
+                href="/admin/albums"
+                className="text-muted-foreground transition-colors hover:text-foreground"
+              >
+                Albums
+              </Link>
+              <Link
+                href="/admin/settings"
+                className="text-muted-foreground transition-colors hover:text-foreground"
+              >
+                Settings
               </Link>
               <Link
                 href="/"
