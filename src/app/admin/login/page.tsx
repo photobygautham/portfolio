@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Lock } from "lucide-react";
 import { auth, signIn } from "@/server/auth";
 import { isAdminEmail } from "@/server/auth-guard";
@@ -26,6 +27,7 @@ const ERROR_MESSAGES: Record<string, string> = {
 };
 
 async function LoginContent({ searchParams }: LoginPageProps) {
+  await connection();
   const session = await auth();
   if (session?.user && isAdminEmail(session.user.email)) {
     redirect("/admin");

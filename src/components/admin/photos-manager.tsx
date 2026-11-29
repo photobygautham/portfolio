@@ -68,7 +68,9 @@ export function PhotosManager({
   const photos = React.useMemo(() => {
     if (orderedIds.length === 0) return initialPhotos;
     const map = new Map(initialPhotos.map((p) => [p.id, p]));
-    const ordered = orderedIds.map((id) => map.get(id)).filter(Boolean) as typeof initialPhotos;
+    const ordered = orderedIds
+      .map((id) => map.get(id))
+      .filter(Boolean) as typeof initialPhotos;
     return ordered.length === initialPhotos.length ? ordered : initialPhotos;
   }, [initialPhotos, orderedIds]);
   const setPhotos = React.useCallback((next: typeof initialPhotos) => {

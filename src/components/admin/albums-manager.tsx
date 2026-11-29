@@ -80,8 +80,6 @@ export function AlbumsManager({
   const [deleteTarget, setDeleteTarget] = React.useState<AdminAlbumItem | null>(null);
   const [isDeleting, setIsDeleting] = React.useState(false);
 
-
-
   const openCreate = () => {
     setEditingAlbum(null);
     setTitle("");
