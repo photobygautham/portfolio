@@ -22,3 +22,4 @@ export function SocialIcon({
       return <ExternalLink className={className} />;
   }
 }
+
