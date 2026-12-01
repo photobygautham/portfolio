@@ -105,6 +105,8 @@ Admin panel: [http://localhost:3000/admin](http://localhost:3000/admin)
 | `NEXT_PUBLIC_SITE_URL`              | Your public URL (e.g. `https://yourname.vercel.app`) — used in sitemap                     |
 | `GMAIL_APP_PASSWORD`                | Optional Gmail App Password for contact form email delivery (free, no credit card)         |
 | `CONTACT_RECIPIENT_EMAIL`           | Optional contact form recipient (defaults to Settings email or `photobygautham@gmail.com`) |
+| `GMAIL_APP_PASSWORD`                | Optional Gmail App Password for contact form email delivery (free, no credit card) |
+| `CONTACT_RECIPIENT_EMAIL`           | Optional contact form recipient (defaults to Settings email or `photobygautham@gmail.com`) |
 
 ---
 
