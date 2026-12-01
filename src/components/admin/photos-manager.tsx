@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import type { PhotoWithRelations } from "@/server/photos";
 import {
   bulkDeletePhotosAction,
+  reorderFeaturedPhotosAction,
   reorderPhotosAction,
   updatePhotoAction,
 } from "@/server/actions/photos";
@@ -65,6 +66,7 @@ export function PhotosManager({
 }) {
   const router = useRouter();
   const [orderedIds, setOrderedIds] = React.useState<string[]>([]);
+  const [orderedFeaturedIds, setOrderedFeaturedIds] = React.useState<string[]>([]);
   const photos = React.useMemo(() => {
     if (orderedIds.length === 0) return initialPhotos;
     const map = new Map(initialPhotos.map((p) => [p.id, p]));
@@ -76,6 +78,28 @@ export function PhotosManager({
   const setPhotos = React.useCallback((next: typeof initialPhotos) => {
     setOrderedIds(next.map((p) => p.id));
   }, []);
+
+  const defaultFeaturedPhotos = React.useMemo(
+    () =>
+      [...initialPhotos]
+        .filter((p) => p.featured)
+        .sort(
+          (a, b) => a.featuredPosition - b.featuredPosition || a.position - b.position
+        ),
+    [initialPhotos]
+  );
+
+  const featuredPhotos = React.useMemo(() => {
+    if (orderedFeaturedIds.length === 0) return defaultFeaturedPhotos;
+    const map = new Map(defaultFeaturedPhotos.map((p) => [p.id, p]));
+    const ordered = orderedFeaturedIds
+      .map((id) => map.get(id))
+      .filter(Boolean) as typeof initialPhotos;
+    return ordered.length === defaultFeaturedPhotos.length
+      ? ordered
+      : defaultFeaturedPhotos;
+  }, [defaultFeaturedPhotos, orderedFeaturedIds]);
+
   const [filter, setFilter] = React.useState<StatusFilter>("all");
   const [search, setSearch] = React.useState("");
   const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
@@ -95,21 +119,31 @@ export function PhotosManager({
   const [editPublished, setEditPublished] = React.useState(false);
   const [isSavingEdit, setIsSavingEdit] = React.useState(false);
 
-  const canReorder = filter === "all" && search.trim() === "";
+  const isFeaturedOrderMode = filter === "featured" && search.trim() === "";
+  const isLibraryOrderMode = filter === "all" && search.trim() === "";
+  const canReorder = isLibraryOrderMode || isFeaturedOrderMode;
 
   const filteredPhotos = React.useMemo(() => {
     const query = search.trim().toLowerCase();
+    if (filter === "featured") {
+      return featuredPhotos.filter((photo) => {
+        if (!query) return true;
+        const inTitle = photo.title.toLowerCase().includes(query);
+        const inTags = photo.tags.some((t) => t.name.toLowerCase().includes(query));
+        const inAlbums = photo.albums.some((a) => a.title.toLowerCase().includes(query));
+        return inTitle || inTags || inAlbums;
+      });
+    }
     return photos.filter((photo) => {
       if (filter === "published" && !photo.published) return false;
       if (filter === "draft" && photo.published) return false;
-      if (filter === "featured" && !photo.featured) return false;
       if (!query) return true;
       const inTitle = photo.title.toLowerCase().includes(query);
       const inTags = photo.tags.some((t) => t.name.toLowerCase().includes(query));
       const inAlbums = photo.albums.some((a) => a.title.toLowerCase().includes(query));
       return inTitle || inTags || inAlbums;
     });
-  }, [photos, filter, search]);
+  }, [photos, featuredPhotos, filter, search]);
 
   const openEdit = (photo: PhotoWithRelations) => {
     setEditing(photo);
@@ -155,16 +189,22 @@ export function PhotosManager({
   };
 
   const persistOrder = async (nextList: PhotoWithRelations[]) => {
-    setPhotos(nextList);
+    if (isFeaturedOrderMode) {
+      setOrderedFeaturedIds(nextList.map((p) => p.id));
+    } else {
+      setPhotos(nextList);
+    }
     setIsSavingOrder(true);
-    const res = await reorderPhotosAction(nextList.map((p) => p.id));
+    const res = isFeaturedOrderMode
+      ? await reorderFeaturedPhotosAction(nextList.map((p) => p.id))
+      : await reorderPhotosAction(nextList.map((p) => p.id));
     setIsSavingOrder(false);
     if (!res.ok) {
       toast.error(res.error ?? "Failed to save order");
       router.refresh();
       return;
     }
-    toast.success("Order saved");
+    toast.success(isFeaturedOrderMode ? "Featured order saved" : "Order saved");
     router.refresh();
   };
 
@@ -173,18 +213,20 @@ export function PhotosManager({
       setDraggedId(null);
       return;
     }
-    const fromIndex = photos.findIndex((p) => p.id === draggedId);
-    const toIndex = photos.findIndex((p) => p.id === targetId);
+    const activeList = isFeaturedOrderMode ? featuredPhotos : photos;
+    const fromIndex = activeList.findIndex((p) => p.id === draggedId);
+    const toIndex = activeList.findIndex((p) => p.id === targetId);
     setDraggedId(null);
     if (fromIndex === -1 || toIndex === -1) return;
-    await persistOrder(moveItem(photos, fromIndex, toIndex));
+    await persistOrder(moveItem(activeList, fromIndex, toIndex));
   };
 
   const handleMove = async (index: number, delta: -1 | 1) => {
     if (!canReorder) return;
+    const activeList = isFeaturedOrderMode ? featuredPhotos : photos;
     const target = index + delta;
-    if (target < 0 || target >= photos.length) return;
-    await persistOrder(moveItem(photos, index, target));
+    if (target < 0 || target >= activeList.length) return;
+    await persistOrder(moveItem(activeList, index, target));
   };
 
   const toggleSelect = (id: string, checked: boolean) => {
@@ -287,9 +329,11 @@ export function PhotosManager({
             </span>
           )}
           <span>
-            {canReorder
-              ? "Drag cards or use arrows to reorder"
-              : "Clear search/filter to reorder"}
+            {isFeaturedOrderMode
+              ? "Drag cards or use arrows to reorder Featured Work"
+              : isLibraryOrderMode
+                ? "Drag cards or use arrows to reorder"
+                : "Switch to All or Featured (clear search) to reorder"}
           </span>
         </div>
       </div>
@@ -407,7 +451,9 @@ export function PhotosManager({
                           <Button
                             variant="ghost"
                             size="icon-xs"
-                            disabled={index === photos.length - 1 || isSavingOrder}
+                            disabled={
+                              index === filteredPhotos.length - 1 || isSavingOrder
+                            }
                             onClick={() => handleMove(index, 1)}
                             aria-label="Move photo later"
                           >

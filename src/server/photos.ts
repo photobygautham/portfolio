@@ -94,8 +94,14 @@ export async function createPhotoRecord(
 ): Promise<Photo> {
   const db = getDb();
 
-  const [maxPosRow] = await db.select({ maxPos: max(photos.position) }).from(photos);
+  const [maxPosRow] = await db
+    .select({
+      maxPos: max(photos.position),
+      maxFeaturedPos: max(photos.featuredPosition),
+    })
+    .from(photos);
   const nextPosition = (maxPosRow?.maxPos ?? -1) + 1;
+  const nextFeaturedPosition = (maxPosRow?.maxFeaturedPos ?? -1) + 1;
 
   const [created] = await db
     .insert(photos)
@@ -108,6 +114,7 @@ export async function createPhotoRecord(
       caption: input.caption ?? null,
       altText: input.altText,
       featured: input.featured,
+      featuredPosition: nextFeaturedPosition,
       published: input.published,
       position: nextPosition,
       takenAt: input.exif?.takenAt ? new Date(input.exif.takenAt) : null,

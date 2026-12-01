@@ -9,6 +9,13 @@ const serverEnvSchema = z.object({
   CLOUDINARY_CLOUD_NAME: z.string().min(1, "CLOUDINARY_CLOUD_NAME is required"),
   CLOUDINARY_API_KEY: z.string().min(1, "CLOUDINARY_API_KEY is required"),
   CLOUDINARY_API_SECRET: z.string().min(1, "CLOUDINARY_API_SECRET is required"),
+  GMAIL_APP_PASSWORD: z.string().optional(),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.string().optional(),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  RESEND_API_KEY: z.string().optional(),
+  CONTACT_RECIPIENT_EMAIL: z.email().optional(),
 });
 
 const clientEnvSchema = z.object({
@@ -67,6 +74,13 @@ export function getServerEnv(): ServerEnv {
     CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
     CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
     CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
+    GMAIL_APP_PASSWORD: process.env.GMAIL_APP_PASSWORD || undefined,
+    SMTP_HOST: process.env.SMTP_HOST || undefined,
+    SMTP_PORT: process.env.SMTP_PORT || undefined,
+    SMTP_USER: process.env.SMTP_USER || undefined,
+    SMTP_PASS: process.env.SMTP_PASS || undefined,
+    RESEND_API_KEY: process.env.RESEND_API_KEY || undefined,
+    CONTACT_RECIPIENT_EMAIL: process.env.CONTACT_RECIPIENT_EMAIL || undefined,
   };
 
   if (

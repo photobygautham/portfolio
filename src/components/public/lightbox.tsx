@@ -8,10 +8,16 @@ import type { PublicPhoto } from "@/lib/queries";
 interface LightboxProps {
   photos: PublicPhoto[];
   initialIndex: number;
+  showTitle?: boolean;
   onClose: () => void;
 }
 
-export function Lightbox({ photos, initialIndex, onClose }: LightboxProps) {
+export function Lightbox({
+  photos,
+  initialIndex,
+  showTitle = true,
+  onClose,
+}: LightboxProps) {
   const [index, setIndex] = React.useState(initialIndex);
   const [showExif, setShowExif] = React.useState(true);
   const closeButtonRef = React.useRef<HTMLButtonElement | null>(null);
@@ -25,12 +31,10 @@ export function Lightbox({ photos, initialIndex, onClose }: LightboxProps) {
     setIndex((i) => (i < photos.length - 1 ? i + 1 : 0));
   }, [photos.length]);
 
-  // Move focus into the dialog when opened
   React.useEffect(() => {
     closeButtonRef.current?.focus();
   }, []);
 
-  // Keyboard navigation
   React.useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -42,7 +46,6 @@ export function Lightbox({ photos, initialIndex, onClose }: LightboxProps) {
     return () => window.removeEventListener("keydown", handler);
   }, [onClose, prev, next]);
 
-  // Prevent body scroll
   React.useEffect(() => {
     document.body.style.overflow = "hidden";
     return () => {
@@ -50,7 +53,6 @@ export function Lightbox({ photos, initialIndex, onClose }: LightboxProps) {
     };
   }, []);
 
-  // Touch swipe
   const touchStartX = React.useRef<number | null>(null);
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0]?.clientX ?? null;
@@ -81,14 +83,13 @@ export function Lightbox({ photos, initialIndex, onClose }: LightboxProps) {
       role="dialog"
       aria-modal="true"
       aria-label={photo.altText}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/95"
+      className="animate-in fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/95 duration-200"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Top-right controls */}
       <div className="absolute top-4 right-4 z-10 flex items-center gap-2">
         {exifParts.length > 0 && (
           <button
@@ -115,21 +116,22 @@ export function Lightbox({ photos, initialIndex, onClose }: LightboxProps) {
         </button>
       </div>
 
-      {/* Previous */}
       {photos.length > 1 && (
         <button
           type="button"
           onClick={prev}
-          className="absolute top-1/2 left-3 z-10 -translate-y-1/2 rounded-full bg-black/60 p-2 text-white transition-colors hover:bg-black/80"
+          className="absolute top-1/2 left-3 z-10 -translate-y-1/2 rounded-full bg-black/60 p-2 text-white transition-all hover:scale-105 hover:bg-black/80"
           aria-label="Previous photo"
         >
           <ChevronLeft className="h-6 w-6" />
         </button>
       )}
 
-      {/* Image */}
       <div className="relative mx-auto flex h-full max-h-screen w-full max-w-5xl items-center justify-center px-14 py-14">
-        <div className="relative max-h-[80vh] max-w-full">
+        <div
+          key={photo.id}
+          className="animate-in fade-in zoom-in-95 relative max-h-[80vh] max-w-full duration-300"
+        >
           <CloudinaryImage
             publicId={photo.publicId}
             blurDataUrl={photo.blurDataUrl}
@@ -143,22 +145,20 @@ export function Lightbox({ photos, initialIndex, onClose }: LightboxProps) {
         </div>
       </div>
 
-      {/* Next */}
       {photos.length > 1 && (
         <button
           type="button"
           onClick={next}
-          className="absolute top-1/2 right-3 z-10 -translate-y-1/2 rounded-full bg-black/60 p-2 text-white transition-colors hover:bg-black/80"
+          className="absolute top-1/2 right-3 z-10 -translate-y-1/2 rounded-full bg-black/60 p-2 text-white transition-all hover:scale-105 hover:bg-black/80"
           aria-label="Next photo"
         >
           <ChevronRight className="h-6 w-6" />
         </button>
       )}
 
-      {/* Info panel */}
       <div className="pointer-events-none absolute right-0 bottom-0 left-0 bg-gradient-to-t from-black/90 to-transparent px-6 pt-10 pb-5 text-white">
         <div className="mx-auto max-w-5xl">
-          <h2 className="text-sm font-semibold">{photo.title}</h2>
+          {showTitle && <h2 className="text-sm font-semibold">{photo.title}</h2>}
           {photo.caption && <p className="mt-1 text-xs text-white/70">{photo.caption}</p>}
           {showExif && exifParts.length > 0 && (
             <p className="mt-1 text-[11px] text-white/60">{exifParts.join(" · ")}</p>

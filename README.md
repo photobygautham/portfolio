@@ -91,18 +91,20 @@ Admin panel: [http://localhost:3000/admin](http://localhost:3000/admin)
 
 ## Environment Variables
 
-| Variable                            | Description                                                                        |
-| ----------------------------------- | ---------------------------------------------------------------------------------- |
-| `DATABASE_URL`                      | Neon Postgres connection string                                                    |
-| `AUTH_SECRET`                       | Random secret for Auth.js session encryption. Generate with `openssl rand -hex 32` |
-| `AUTH_GITHUB_ID`                    | GitHub OAuth App Client ID                                                         |
-| `AUTH_GITHUB_SECRET`                | GitHub OAuth App Client Secret                                                     |
-| `ADMIN_EMAIL`                       | The **only** GitHub account email that may access `/admin`                         |
-| `CLOUDINARY_CLOUD_NAME`             | Cloudinary cloud name (server-side only)                                           |
-| `CLOUDINARY_API_KEY`                | Cloudinary API key (server-side only)                                              |
-| `CLOUDINARY_API_SECRET`             | Cloudinary API secret — **never expose this client-side**                          |
-| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Same cloud name, exposed to browser for delivery URLs                              |
-| `NEXT_PUBLIC_SITE_URL`              | Your public URL (e.g. `https://yourname.vercel.app`) — used in sitemap             |
+| Variable                            | Description                                                                                |
+| ----------------------------------- | ------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`                      | Neon Postgres connection string                                                            |
+| `AUTH_SECRET`                       | Random secret for Auth.js session encryption. Generate with `openssl rand -hex 32`         |
+| `AUTH_GITHUB_ID`                    | GitHub OAuth App Client ID                                                                 |
+| `AUTH_GITHUB_SECRET`                | GitHub OAuth App Client Secret                                                             |
+| `ADMIN_EMAIL`                       | The **only** GitHub account email that may access `/admin`                                 |
+| `CLOUDINARY_CLOUD_NAME`             | Cloudinary cloud name (server-side only)                                                   |
+| `CLOUDINARY_API_KEY`                | Cloudinary API key (server-side only)                                                      |
+| `CLOUDINARY_API_SECRET`             | Cloudinary API secret — **never expose this client-side**                                  |
+| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Same cloud name, exposed to browser for delivery URLs                                      |
+| `NEXT_PUBLIC_SITE_URL`              | Your public URL (e.g. `https://yourname.vercel.app`) — used in sitemap                     |
+| `GMAIL_APP_PASSWORD`                | Optional Gmail App Password for contact form email delivery (free, no credit card)         |
+| `CONTACT_RECIPIENT_EMAIL`           | Optional contact form recipient (defaults to Settings email or `photobygautham@gmail.com`) |
 
 ---
 

@@ -1,9 +1,14 @@
 import { z } from "zod";
 
 export const ALLOWED_UPLOAD_FOLDER = "portfolio/photos" as const;
+export const ALLOWED_UPLOAD_FOLDERS = [
+  "portfolio/photos",
+  "portfolio/branding",
+  "portfolio/fonts",
+] as const;
 
 export const signUploadRequestSchema = z.object({
-  folder: z.literal(ALLOWED_UPLOAD_FOLDER).optional().default(ALLOWED_UPLOAD_FOLDER),
+  folder: z.enum(ALLOWED_UPLOAD_FOLDERS).optional().default(ALLOWED_UPLOAD_FOLDER),
 });
 
 export const exifMetadataSchema = z.object({
@@ -89,13 +94,38 @@ export const socialLinksSchema = z.object({
   website: z.string().trim().url().or(z.literal("")).optional(),
 });
 
+const optionalUrlSchema = z.string().trim().url().or(z.literal("")).nullable().optional();
+const optionalTextSchema = z.string().trim().max(120).nullable().optional();
+
 export const siteSettingsSchema = z.object({
-  siteTitle: z.string().trim().min(1, "Site title is required").max(120),
+  siteTitle: z.string().trim().min(1, "Hero / webpage title is required").max(120),
+  tabTitle: z.string().trim().min(1, "Browser tab title is required").max(120),
+  navTitle: z.string().trim().max(120),
   tagline: z.string().trim().min(1, "Tagline is required").max(240),
   aboutText: z.string().trim().max(10000),
   contactEmail: z.string().trim().email("Must be a valid email").or(z.literal("")),
+  logoUrl: optionalUrlSchema,
+  faviconUrl: optionalUrlSchema,
   heroPhotoId: z.string().uuid().nullable().optional(),
+  heroPhotoIds: z.array(z.string().uuid()).max(20).optional().default([]),
+  showPhotoTitles: z.boolean().default(true),
+  navTitleFontName: optionalTextSchema,
+  navTitleFontUrl: optionalUrlSchema,
+  heroTitleFontName: optionalTextSchema,
+  heroTitleFontUrl: optionalUrlSchema,
   socialLinks: socialLinksSchema,
+});
+
+export const contactFormSchema = z.object({
+  name: z.string().trim().min(1, "Please enter your name").max(120),
+  email: z.string().trim().email("Please enter a valid email address").max(200),
+  subject: z.string().trim().max(200).optional().default(""),
+  message: z
+    .string()
+    .trim()
+    .min(5, "Please enter a message (at least 5 characters)")
+    .max(5000),
+  website: z.string().max(200).optional().default(""),
 });
 
 export function slugify(input: string): string {

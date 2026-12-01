@@ -11,6 +11,7 @@ interface GalleryClientProps {
   tags: Array<{ id: string; name: string; slug: string; photoCount: number }>;
   initialTag?: string;
   openPhotoId?: string;
+  showTitle?: boolean;
 }
 
 export function GalleryClient({
@@ -18,17 +19,16 @@ export function GalleryClient({
   tags,
   initialTag,
   openPhotoId,
+  showTitle = true,
 }: GalleryClientProps) {
   const router = useRouter();
   const [activeTag, setActiveTag] = React.useState<string | undefined>(initialTag);
 
-  // Compute filtered list first so we can use it for the initial lightbox index
   const filtered = React.useMemo(() => {
     if (!activeTag) return photos;
     return photos.filter((p) => p.tags.some((t) => t.slug === activeTag));
   }, [photos, activeTag]);
 
-  // Derive initial lightbox index against initially filtered list without an effect
   const [lightboxIndex, setLightboxIndex] = React.useState<number | null>(() => {
     if (!openPhotoId) return null;
     const initialList = initialTag
@@ -63,7 +63,6 @@ export function GalleryClient({
 
   return (
     <>
-      {/* Tag filter */}
       {tags.length > 0 && (
         <div
           className="mb-8 flex flex-wrap gap-2"
@@ -71,11 +70,12 @@ export function GalleryClient({
           aria-label="Filter by tag"
         >
           <button
+            type="button"
             onClick={() => handleTagClick(undefined)}
             className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
               !activeTag
-                ? "bg-foreground text-background border-foreground"
-                : "border-border text-muted-foreground hover:text-foreground hover:border-foreground"
+                ? "border-foreground bg-foreground text-background"
+                : "border-border text-muted-foreground hover:border-foreground hover:text-foreground"
             }`}
           >
             All ({photos.length})
@@ -83,11 +83,12 @@ export function GalleryClient({
           {tags.map((tag) => (
             <button
               key={tag.id}
+              type="button"
               onClick={() => handleTagClick(tag.slug)}
               className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                 activeTag === tag.slug
-                  ? "bg-foreground text-background border-foreground"
-                  : "border-border text-muted-foreground hover:text-foreground hover:border-foreground"
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border text-muted-foreground hover:border-foreground hover:text-foreground"
               }`}
             >
               {tag.name} ({tag.photoCount})
@@ -96,18 +97,18 @@ export function GalleryClient({
         </div>
       )}
 
-      {/* Photo grid */}
       {filtered.length === 0 ? (
         <p className="py-16 text-center text-sm text-muted-foreground">
-          No photos in this category yet.
+          No photos in this gallery yet.
         </p>
       ) : (
-        <div className="columns-2 gap-2 sm:columns-3 lg:columns-4">
+        <div className="columns-1 gap-3 sm:columns-2 lg:columns-3">
           {filtered.map((photo, index) => (
             <button
               key={photo.id}
+              type="button"
               onClick={() => openPhoto(index)}
-              className="group relative mb-2 block w-full overflow-hidden rounded-sm bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group relative mb-3 block w-full break-inside-avoid overflow-hidden rounded-sm bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               aria-label={`View ${photo.title}`}
             >
               <CloudinaryImage
@@ -116,19 +117,19 @@ export function GalleryClient({
                 alt={photo.altText}
                 width={photo.width}
                 height={photo.height}
-                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                className="w-full h-auto transition-transform duration-500 group-hover:scale-[1.02]"
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                className="h-auto w-full transition-transform duration-700 ease-out group-hover:scale-[1.03]"
               />
             </button>
           ))}
         </div>
       )}
 
-      {/* Lightbox */}
       {lightboxIndex !== null && (
         <Lightbox
           photos={filtered}
           initialIndex={lightboxIndex}
+          showTitle={showTitle}
           onClose={closeLightbox}
         />
       )}

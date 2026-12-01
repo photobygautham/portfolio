@@ -1,4 +1,5 @@
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { cacheTag } from "next/cache";
 import { getDb } from "@/db";
 import {
   albumPhotos,
@@ -11,7 +12,6 @@ import {
   type SiteSettings,
 } from "@/db/schema";
 import { CACHE_TAGS } from "@/server/cache";
-import { cacheTag } from "next/cache";
 
 export interface PublicPhoto extends Photo {
   tags: Array<{ id: string; name: string; slug: string }>;
@@ -43,30 +43,25 @@ export interface AlbumWithPhotos {
   updatedAt: Date;
 }
 
-export async function getPublishedPhotos(): Promise<PublicPhoto[]> {
-  "use cache";
-  cacheTag(CACHE_TAGS.photos);
+async function attachTags(photoRows: Photo[]): Promise<PublicPhoto[]> {
+  if (photoRows.length === 0) return [];
 
   const db = getDb();
-
-  const [photoRows, photoTagRows] = await Promise.all([
-    db
-      .select()
-      .from(photos)
-      .where(eq(photos.published, true))
-      .orderBy(asc(photos.position), desc(photos.createdAt)),
-    db
-      .select({
-        photoId: photoTags.photoId,
-        id: tags.id,
-        name: tags.name,
-        slug: tags.slug,
-      })
-      .from(photoTags)
-      .innerJoin(tags, eq(photoTags.tagId, tags.id))
-      .innerJoin(photos, eq(photoTags.photoId, photos.id))
-      .where(eq(photos.published, true)),
-  ]);
+  const photoTagRows = await db
+    .select({
+      photoId: photoTags.photoId,
+      id: tags.id,
+      name: tags.name,
+      slug: tags.slug,
+    })
+    .from(photoTags)
+    .innerJoin(tags, eq(photoTags.tagId, tags.id))
+    .where(
+      inArray(
+        photoTags.photoId,
+        photoRows.map((p) => p.id)
+      )
+    );
 
   const tagsByPhoto = new Map<
     string,
@@ -84,54 +79,72 @@ export async function getPublishedPhotos(): Promise<PublicPhoto[]> {
   }));
 }
 
+export async function getPublishedPhotos(): Promise<PublicPhoto[]> {
+  "use cache";
+  cacheTag(CACHE_TAGS.photos);
+
+  const db = getDb();
+  const photoRows = await db
+    .select()
+    .from(photos)
+    .where(eq(photos.published, true))
+    .orderBy(asc(photos.position), desc(photos.createdAt));
+
+  return attachTags(photoRows);
+}
+
+/**
+ * Strictly returns ONLY published photos marked as featured,
+ * ordered by featuredPosition (configurable in admin) then gallery order.
+ */
 export async function getFeaturedPhotos(): Promise<PublicPhoto[]> {
   "use cache";
   cacheTag(CACHE_TAGS.photos);
 
   const db = getDb();
+  const photoRows = await db
+    .select()
+    .from(photos)
+    .where(and(eq(photos.published, true), eq(photos.featured, true)))
+    .orderBy(asc(photos.featuredPosition), asc(photos.position), desc(photos.createdAt));
 
-  const [photoRows, photoTagRows] = await Promise.all([
-    db
-      .select()
-      .from(photos)
-      .where(eq(photos.published, true))
-      .orderBy(asc(photos.position), desc(photos.createdAt)),
-    db
-      .select({
-        photoId: photoTags.photoId,
-        id: tags.id,
-        name: tags.name,
-        slug: tags.slug,
-      })
-      .from(photoTags)
-      .innerJoin(tags, eq(photoTags.tagId, tags.id))
-      .innerJoin(photos, eq(photoTags.photoId, photos.id))
-      .where(eq(photos.published, true)),
-  ]);
+  return attachTags(photoRows);
+}
 
-  // Filter to featured, use all published as fallback
-  const featured = photoRows.filter((p) => p.featured);
-  const source = featured.length > 0 ? featured : photoRows.slice(0, 12);
+export async function getHeroPhotos(
+  heroPhotoIds: string[] | null | undefined,
+  legacyHeroPhotoId: string | null | undefined
+): Promise<PublicPhoto[]> {
+  "use cache";
+  cacheTag(CACHE_TAGS.photos);
 
-  const tagsByPhoto = new Map<
-    string,
-    Array<{ id: string; name: string; slug: string }>
-  >();
-  for (const row of photoTagRows) {
-    const list = tagsByPhoto.get(row.photoId) ?? [];
-    list.push({ id: row.id, name: row.name, slug: row.slug });
-    tagsByPhoto.set(row.photoId, list);
+  const published = await getPublishedPhotos();
+  if (published.length === 0) return [];
+
+  const byId = new Map(published.map((p) => [p.id, p]));
+
+  if (heroPhotoIds && heroPhotoIds.length > 0) {
+    const ordered = heroPhotoIds
+      .map((id) => byId.get(id))
+      .filter((p): p is PublicPhoto => Boolean(p));
+    if (ordered.length > 0) return ordered;
   }
 
-  return source.map((photo) => ({
-    ...photo,
-    tags: tagsByPhoto.get(photo.id) ?? [],
-  }));
+  if (legacyHeroPhotoId) {
+    const matched = byId.get(legacyHeroPhotoId);
+    if (matched) return [matched];
+  }
+
+  const featured = await getFeaturedPhotos();
+  if (featured.length > 0) return featured.slice(0, 5);
+
+  return published.slice(0, 5);
 }
 
 export async function getPublishedAlbums(): Promise<PublicAlbum[]> {
   "use cache";
   cacheTag(CACHE_TAGS.albums);
+  cacheTag(CACHE_TAGS.photos);
 
   const db = getDb();
 
@@ -142,10 +155,19 @@ export async function getPublishedAlbums(): Promise<PublicAlbum[]> {
       .where(eq(albums.published, true))
       .orderBy(asc(albums.position), desc(albums.createdAt)),
     db
-      .select({ albumId: albumPhotos.albumId })
+      .select({
+        albumId: albumPhotos.albumId,
+        photoId: photos.id,
+        publicId: photos.publicId,
+        blurDataUrl: photos.blurDataUrl,
+        width: photos.width,
+        height: photos.height,
+        altText: photos.altText,
+      })
       .from(albumPhotos)
       .innerJoin(photos, eq(albumPhotos.photoId, photos.id))
-      .where(eq(photos.published, true)),
+      .where(eq(photos.published, true))
+      .orderBy(asc(albumPhotos.position)),
     db
       .select({
         id: photos.id,
@@ -161,8 +183,23 @@ export async function getPublishedAlbums(): Promise<PublicAlbum[]> {
 
   const photoById = new Map(photoRows.map((p) => [p.id, p]));
   const countByAlbum = new Map<string, number>();
+  const firstPhotoByAlbum = new Map<
+    string,
+    Pick<Photo, "id" | "publicId" | "blurDataUrl" | "width" | "height" | "altText">
+  >();
+
   for (const row of membershipRows) {
     countByAlbum.set(row.albumId, (countByAlbum.get(row.albumId) ?? 0) + 1);
+    if (!firstPhotoByAlbum.has(row.albumId)) {
+      firstPhotoByAlbum.set(row.albumId, {
+        id: row.photoId,
+        publicId: row.publicId,
+        blurDataUrl: row.blurDataUrl,
+        width: row.width,
+        height: row.height,
+        altText: row.altText,
+      });
+    }
   }
 
   return albumRows.map((album) => ({
@@ -170,7 +207,10 @@ export async function getPublishedAlbums(): Promise<PublicAlbum[]> {
     slug: album.slug,
     title: album.title,
     description: album.description,
-    coverPhoto: album.coverPhotoId ? (photoById.get(album.coverPhotoId) ?? null) : null,
+    coverPhoto:
+      (album.coverPhotoId ? photoById.get(album.coverPhotoId) : undefined) ??
+      firstPhotoByAlbum.get(album.id) ??
+      null,
     photoCount: countByAlbum.get(album.id) ?? 0,
     updatedAt: album.updatedAt,
   }));
@@ -197,40 +237,7 @@ export async function getAlbumBySlug(slug: string): Promise<AlbumWithPhotos | nu
     .orderBy(asc(albumPhotos.position), desc(photos.createdAt));
 
   const publishedPhotos = memberRows.filter((r) => r.photo.published).map((r) => r.photo);
-
-  const photoTagRows =
-    publishedPhotos.length > 0
-      ? await db
-          .select({
-            photoId: photoTags.photoId,
-            id: tags.id,
-            name: tags.name,
-            slug: tags.slug,
-          })
-          .from(photoTags)
-          .innerJoin(tags, eq(photoTags.tagId, tags.id))
-          .where(
-            inArray(
-              photoTags.photoId,
-              publishedPhotos.map((p) => p.id)
-            )
-          )
-      : [];
-
-  const tagsByPhoto = new Map<
-    string,
-    Array<{ id: string; name: string; slug: string }>
-  >();
-  for (const row of photoTagRows) {
-    const list = tagsByPhoto.get(row.photoId) ?? [];
-    list.push({ id: row.id, name: row.name, slug: row.slug });
-    tagsByPhoto.set(row.photoId, list);
-  }
-
-  const publishedPhotosList = publishedPhotos.map((photo) => ({
-    ...photo,
-    tags: tagsByPhoto.get(photo.id) ?? [],
-  }));
+  const publishedPhotosList = await attachTags(publishedPhotos);
 
   const coverPhoto = album.coverPhotoId
     ? (publishedPhotosList.find((p) => p.id === album.coverPhotoId) ??
@@ -249,62 +256,6 @@ export async function getAlbumBySlug(slug: string): Promise<AlbumWithPhotos | nu
   };
 }
 
-export async function getHeroPhoto(
-  heroPhotoId: string | null | undefined
-): Promise<PublicPhoto | null> {
-  "use cache";
-  cacheTag(CACHE_TAGS.photos);
-
-  const published = await getPublishedPhotos();
-  if (published.length === 0) return null;
-
-  if (heroPhotoId) {
-    const matched = published.find((p) => p.id === heroPhotoId);
-    if (matched) return matched;
-  }
-
-  return published.find((p) => p.featured) ?? published[0] ?? null;
-}
-
-export async function getAllTags(): Promise<
-  Array<{ id: string; name: string; slug: string; photoCount: number }>
-> {
-  "use cache";
-  cacheTag(CACHE_TAGS.tags);
-  cacheTag(CACHE_TAGS.photos);
-
-  const db = getDb();
-
-  const rows = await db
-    .select({
-      id: tags.id,
-      name: tags.name,
-      slug: tags.slug,
-      photoId: photoTags.photoId,
-    })
-    .from(tags)
-    .innerJoin(photoTags, eq(photoTags.tagId, tags.id))
-    .innerJoin(photos, eq(photoTags.photoId, photos.id))
-    .where(eq(photos.published, true));
-
-  const countByTag = new Map<
-    string,
-    { id: string; name: string; slug: string; count: number }
-  >();
-  for (const row of rows) {
-    const existing = countByTag.get(row.id);
-    if (existing) {
-      existing.count++;
-    } else {
-      countByTag.set(row.id, { id: row.id, name: row.name, slug: row.slug, count: 1 });
-    }
-  }
-
-  return Array.from(countByTag.values())
-    .map(({ id, name, slug, count }) => ({ id, name, slug, photoCount: count }))
-    .sort((a, b) => b.photoCount - a.photoCount);
-}
-
 export async function getSiteSettings(): Promise<SiteSettings> {
   "use cache";
   cacheTag(CACHE_TAGS.settings);
@@ -321,7 +272,6 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     return row;
   }
 
-  // Auto-create defaults
   const [created] = await db
     .insert(siteSettings)
     .values({ id: 1 })

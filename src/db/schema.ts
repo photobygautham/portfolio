@@ -33,6 +33,7 @@ export const photos = pgTable(
     caption: text("caption"),
     altText: text("alt_text").notNull(),
     featured: boolean("featured").notNull().default(false),
+    featuredPosition: integer("featured_position").notNull().default(0),
     published: boolean("published").notNull().default(false),
     position: integer("position").notNull().default(0),
     takenAt: timestamp("taken_at", { withTimezone: true }),
@@ -55,7 +56,11 @@ export const photos = pgTable(
       table.position,
       table.createdAt
     ),
-    index("photos_featured_published_idx").on(table.featured, table.published),
+    index("photos_featured_published_idx").on(
+      table.featured,
+      table.published,
+      table.featuredPosition
+    ),
     index("photos_taken_at_idx").on(table.takenAt),
   ]
 );
@@ -145,12 +150,22 @@ export const siteSettings = pgTable(
   {
     id: integer("id").primaryKey().default(1),
     siteTitle: text("site_title").notNull().default("Photography Portfolio"),
+    tabTitle: text("tab_title").notNull().default("Photography Portfolio"),
+    navTitle: text("nav_title").notNull().default("Photography Portfolio"),
     tagline: text("tagline").notNull().default("Light, shadow, and quiet moments."),
     aboutText: text("about_text").notNull().default(""),
     contactEmail: text("contact_email").notNull().default(""),
+    logoUrl: text("logo_url"),
+    faviconUrl: text("favicon_url"),
     heroPhotoId: uuid("hero_photo_id").references(() => photos.id, {
       onDelete: "set null",
     }),
+    heroPhotoIds: jsonb("hero_photo_ids").$type<string[]>().notNull().default([]),
+    showPhotoTitles: boolean("show_photo_titles").notNull().default(true),
+    navTitleFontName: text("nav_title_font_name"),
+    navTitleFontUrl: text("nav_title_font_url"),
+    heroTitleFontName: text("hero_title_font_name"),
+    heroTitleFontUrl: text("hero_title_font_url"),
     socialLinks: jsonb("social_links").$type<SocialLinks>().notNull().default({}),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true })

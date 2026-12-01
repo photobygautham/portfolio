@@ -1,18 +1,27 @@
 import type { Metadata } from "next";
 import { getSiteSettings } from "@/lib/queries";
-import { PublicNav } from "@/components/public/nav";
+import { FontLoader } from "@/components/public/font-loader";
 import { PublicFooter } from "@/components/public/footer";
+import { PublicNav } from "@/components/public/nav";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
+  const browserTitle = settings.tabTitle?.trim() || settings.siteTitle;
+
   return {
     title: {
-      default: settings.siteTitle,
-      template: `%s | ${settings.siteTitle}`,
+      default: browserTitle,
+      template: `%s | ${browserTitle}`,
     },
     description: settings.tagline,
+    icons: settings.faviconUrl
+      ? {
+          icon: settings.faviconUrl,
+          apple: settings.faviconUrl,
+        }
+      : undefined,
     openGraph: {
-      siteName: settings.siteTitle,
+      siteName: browserTitle,
       type: "website",
     },
     twitter: {
@@ -26,7 +35,12 @@ export default async function PublicLayout({ children }: { children: React.React
 
   return (
     <>
-      <PublicNav siteTitle={settings.siteTitle} />
+      <FontLoader settings={settings} />
+      <PublicNav
+        navTitle={settings.navTitle ?? settings.siteTitle}
+        logoUrl={settings.logoUrl ?? null}
+        fallbackTitle={settings.siteTitle}
+      />
       <main className="flex-1">{children}</main>
       <PublicFooter settings={settings} />
     </>

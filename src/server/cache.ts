@@ -13,7 +13,7 @@ export function revalidatePortfolio(albumSlugs?: string[]) {
   revalidateTag(CACHE_TAGS.tags, "max");
   revalidateTag(CACHE_TAGS.settings, "max");
   revalidatePath("/");
-  revalidatePath("/gallery");
+  revalidatePath("/galleries");
   revalidatePath("/albums");
   revalidatePath("/about");
   revalidatePath("/contact");
@@ -21,6 +21,7 @@ export function revalidatePortfolio(albumSlugs?: string[]) {
 
   if (albumSlugs) {
     for (const slug of albumSlugs) {
+      revalidatePath(`/galleries/${slug}`);
       revalidatePath(`/albums/${slug}`);
     }
   }

@@ -83,6 +83,27 @@ export async function reorderPhotosAction(orderedIds: string[]): Promise<ActionR
   return { ok: true };
 }
 
+export async function reorderFeaturedPhotosAction(
+  orderedIds: string[]
+): Promise<ActionResult> {
+  await requireAdmin();
+
+  const parsed = reorderIdsSchema.safeParse({ orderedIds });
+  if (!parsed.success) {
+    return { ok: false, error: "Invalid featured photo order payload" };
+  }
+
+  const db = getDb();
+  await Promise.all(
+    parsed.data.orderedIds.map((id, index) =>
+      db.update(photos).set({ featuredPosition: index }).where(eq(photos.id, id))
+    )
+  );
+
+  revalidatePortfolio();
+  return { ok: true };
+}
+
 export async function bulkDeletePhotosAction(ids: string[]): Promise<ActionResult> {
   await requireAdmin();
 

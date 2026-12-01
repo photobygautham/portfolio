@@ -10,16 +10,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: baseUrl, lastModified: new Date(), changeFrequency: "weekly", priority: 1 },
     {
-      url: `${baseUrl}/gallery`,
+      url: `${baseUrl}/galleries`,
       lastModified: new Date(),
       changeFrequency: "weekly",
       priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/albums`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.8,
     },
     {
       url: `${baseUrl}/about`,
@@ -36,7 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const albumRoutes: MetadataRoute.Sitemap = albums.map((album) => ({
-    url: `${baseUrl}/albums/${album.slug}`,
+    url: `${baseUrl}/galleries/${album.slug}`,
     lastModified: album.updatedAt,
     changeFrequency: "weekly" as const,
     priority: 0.7,
